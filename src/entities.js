@@ -11,7 +11,7 @@ import {
   makeSelectionRing, makeHealthBar, setHealthBar, mat,
 } from './meshes.js';
 import { findPath, tileNextToBuilding, tileNextToNode } from './pathing.js';
-import { terrainH, removeResource } from './terrain.js';
+import { terrainH, removeResource, clearGrassAt } from './terrain.js';
 
 let nextId = 1;
 export const msg = (text) => { (G.msgQueue ||= []).push(text); };
@@ -380,6 +380,7 @@ export class Building {
         if (inMap(gx + dx, gz + dz)) G.grid[gi(gx + dx, gz + dz)] = 1;
       evictUnitsFrom(this);
     }
+    clearGrassAt(gx, gz, cfg.size);
 
     this.mesh = makeBuildingMesh(type, G.players[owner].color, cfg.size, TILE);
     this.mesh.position.set(this.x, terrainH(this.x, this.z), this.z);

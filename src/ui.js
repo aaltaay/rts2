@@ -6,7 +6,7 @@ import { UNITS, BUILDINGS, AGES, BUILD_MENU, costStr } from './config.js';
 import { startPlacing } from './input.js';
 import { jumpCamera } from './input.js';
 import { startAdvance } from './entities.js';
-import { fogLoCanvas } from './fog.js';
+import { fogMiniCanvas } from './fog.js';
 import { terrainH } from './terrain.js';
 
 const $ = (id) => document.getElementById(id);
@@ -74,10 +74,9 @@ export function drawMinimap() {
     c.fillRect(w2m(u.x) - 1, w2m(u.z) - 1, 2.2, 2.2);
   }
   // Fog overlay.
-  const fog = fogLoCanvas();
+  const fog = fogMiniCanvas();
   if (fog) {
     c.save();
-    c.globalAlpha = 0.78;
     c.imageSmoothingEnabled = false;
     c.drawImage(fog, 0, 0, MINI, MINI);
     c.restore();

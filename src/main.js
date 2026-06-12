@@ -1,7 +1,7 @@
 // Bootstrap + main loop.
 import * as THREE from 'three';
 import { G, makePlayer, g2w } from './globals.js';
-import { buildTerrain, populateMap, BASES, terrainH } from './terrain.js';
+import { buildTerrain, populateMap, BASES, updateGrass } from './terrain.js';
 import {
   Unit, placeBuilding, updateProjectiles, applySeparation,
   updateCorpses, updateAdvance, msg,
@@ -110,6 +110,7 @@ function loop(now) {
   updateCorpses(dt);
   updateMarkers(dt);
   updateCamera(dt);
+  updateGrass(G.time);
 
   fogT -= dt;
   if (fogT <= 0) { fogT = 0.25; updateFog(); }

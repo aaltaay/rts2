@@ -1,9 +1,13 @@
 // Fog of war: 3-state tile grid (unexplored / explored / visible),
 // soft canvas-texture overlay, and entity visibility rules.
+// The fog alpha is encoded in the GREEN channel (three.js alphaMap convention)
+// with opaque canvas alpha — avoids premultiplied-alpha destroying the data.
 import * as THREE from 'three';
 import { G, MAP, TILE, WORLD, gi, inMap, w2g } from './globals.js';
 
-let fogMesh, loCanvas, loCtx, hiCanvas, hiCtx, tex;
+let fogMesh, loCanvas, loCtx, hiCanvas, hiCtx, tex, miniCanvas, miniCtx;
+
+const A_UNEXPLORED = 255, A_EXPLORED = 80, A_VISIBLE = 0;
 
 export function initFog() {
   loCanvas = document.createElement('canvas');
@@ -12,23 +16,29 @@ export function initFog() {
   hiCanvas = document.createElement('canvas');
   hiCanvas.width = 256; hiCanvas.height = 256;
   hiCtx = hiCanvas.getContext('2d');
+  miniCanvas = document.createElement('canvas');
+  miniCanvas.width = MAP; miniCanvas.height = MAP;
+  miniCtx = miniCanvas.getContext('2d');
 
   tex = new THREE.CanvasTexture(hiCanvas);
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearFilter;
+  // Plane is 3x the map; clamped edges extend border fog over the skirt.
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.set(3, 3);
+  tex.offset.set(-1, -1);
 
   fogMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(WORLD, WORLD),
+    new THREE.PlaneGeometry(WORLD * 3, WORLD * 3),
     new THREE.MeshBasicMaterial({
       color: 0x06080c, alphaMap: tex, transparent: true,
       depthWrite: false,
     })
   );
   fogMesh.rotation.x = -Math.PI / 2;
-  // Above every object so nothing pokes through; shifted toward -z to compensate
-  // the parallax of a raised plane under our fixed-pitch camera (h / tan(pitch)).
-  fogMesh.position.y = 9;
-  fogMesh.position.z = -9 * 0.74;
+  // Just above unit height. Unexplored meshes are hidden outright, so only
+  // explored-dim tree canopies ever poke through — softened by the mild dim.
+  fogMesh.position.y = 2.6;
   fogMesh.renderOrder = 3;
   G.scene.add(fogMesh);
 }
@@ -49,17 +59,21 @@ export function updateFog() {
   for (const u of G.units) if (u.owner === 0 && u.alive) revealCircle(u.x, u.z, u.cfg.los);
   for (const b of G.buildings) if (b.owner === 0 && b.alive) revealCircle(b.x, b.z, b.cfg.los || 7);
 
-  // Paint alpha: 0 visible, dim explored, opaque unexplored.
+  // World fog texture: alpha in green channel, opaque canvas alpha.
   const img = loCtx.createImageData(MAP, MAP);
+  const mimg = miniCtx.createImageData(MAP, MAP);
   for (let i = 0; i < G.vis.length; i++) {
     const v = G.vis[i];
-    img.data[i * 4 + 3] = v === 2 ? 0 : v === 1 ? 110 : 255;
-    img.data[i * 4] = 255; img.data[i * 4 + 1] = 255; img.data[i * 4 + 2] = 255;
+    const a = v === 2 ? A_VISIBLE : v === 1 ? A_EXPLORED : A_UNEXPLORED;
+    img.data[i * 4 + 1] = a;            // green = fog opacity
+    img.data[i * 4 + 3] = 255;
+    mimg.data[i * 4] = 8; mimg.data[i * 4 + 1] = 10; mimg.data[i * 4 + 2] = 14;
+    mimg.data[i * 4 + 3] = a;           // minimap: dark pixels with real alpha
   }
   loCtx.putImageData(img, 0, 0);
-  hiCtx.clearRect(0, 0, 256, 256);
+  miniCtx.putImageData(mimg, 0, 0);
   hiCtx.imageSmoothingEnabled = true;
-  hiCtx.filter = 'blur(5px)';
+  hiCtx.filter = 'blur(4px)';
   hiCtx.drawImage(loCanvas, 0, 0, 256, 256);
   hiCtx.filter = 'none';
   tex.needsUpdate = true;
@@ -85,4 +99,4 @@ export function updateFog() {
   }
 }
 
-export const fogLoCanvas = () => loCanvas;
+export const fogMiniCanvas = () => miniCanvas;
