@@ -25,7 +25,10 @@ export function initFog() {
     })
   );
   fogMesh.rotation.x = -Math.PI / 2;
-  fogMesh.position.y = 2.6;       // above units, below tall buildings is fine: their meshes are hidden until explored
+  // Above every object so nothing pokes through; shifted toward -z to compensate
+  // the parallax of a raised plane under our fixed-pitch camera (h / tan(pitch)).
+  fogMesh.position.y = 9;
+  fogMesh.position.z = -9 * 0.74;
   fogMesh.renderOrder = 3;
   G.scene.add(fogMesh);
 }

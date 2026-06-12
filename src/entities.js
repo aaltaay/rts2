@@ -200,8 +200,13 @@ export class Unit {
     } else if (this.state === 'build') {
       const b = this.target;
       if (!b || !b.alive || b.complete) {
-        // Done building: resume gathering if it's a farm we just raised.
+        // Done building: work the farm we just raised, or go back to gathering.
         if (b?.alive && b.cfg.farm && !b.worker) this.order({ kind: 'gather', node: b });
+        else if (this.lastRes) {
+          const node = findNearestNode(this.lastRes, this.x, this.z, this.owner);
+          if (node) this.order({ kind: 'gather', node });
+          else this.state = 'idle';
+        }
         else this.state = 'idle';
         return;
       }
